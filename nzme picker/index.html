@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Name Picker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f2fafa;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #2a9d8f;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #8ab8b4;
+      margin-bottom: 40px;
+      letter-spacing: 0.03em;
+    }
+
+    #result-wrap {
+      min-height: 6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+    }
+
+    #result {
+      font-size: 3.5rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      text-align: center;
+      word-break: break-word;
+      max-width: 700px;
+    }
+
+    @keyframes land {
+      0%   { transform: scale(1.15); }
+      60%  { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+
+    #result.land {
+      animation: land 0.4s ease-out forwards;
+    }
+
+    #pick-again {
+      display: none;
+      align-self: flex-end;
+      padding: 8px 16px;
+      background: transparent;
+      border: 2px solid #2a9d8f;
+      color: #2a9d8f;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+      margin-top: 8px;
+    }
+
+    #pick-again:hover {
+      background: #2a9d8f;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(42,157,143,0.3);
+    }
+
+    #pick-again:active {
+      transform: scale(0.97);
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 2px 16px rgba(42,157,143,0.1);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #8ab8b4;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      border: 1.5px solid #d0eae8;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: #1a1a1a;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      line-height: 1.6;
+    }
+
+    textarea:focus {
+      border-color: #2a9d8f;
+      box-shadow: 0 0 0 3px rgba(42,157,143,0.12);
+    }
+
+    #main-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 20px;
+      background: #2a9d8f;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 4px 14px rgba(42,157,143,0.25);
+    }
+
+    #main-btn:hover:not(:disabled) {
+      background: #21867a;
+      box-shadow: 0 6px 20px rgba(42,157,143,0.38);
+      transform: translateY(-1px);
+    }
+
+    #main-btn:active:not(:disabled) {
+      transform: scale(0.98) translateY(0);
+      box-shadow: 0 2px 8px rgba(42,157,143,0.2);
+    }
+
+    #main-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    #error {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: #e05252;
+      text-align: center;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <h1>And the winner is…</h1>
+  <p class="subtitle">Paste your names below and let fate decide.</p>
+
+  <div id="result-wrap">
+    <div id="result"></div>
+    <button id="pick-again" onclick="pickName()">Pick Again</button>
+  </div>
+
+  <div class="card">
+    <label for="names">Names (one per line)</label>
+    <textarea id="names" placeholder="Alice&#10;Bob&#10;Charlie&#10;..."></textarea>
+    <button id="main-btn" onclick="pickName()">Pick a Name</button>
+    <div id="error"></div>
+  </div>
+
+  <script>
+    let spinning = false;
+
+    function pickName() {
+      if (spinning) return;
+
+      const raw = document.getElementById('names').value;
+      const names = raw.split('\n').map(n => n.trim()).filter(n => n.length > 0);
+      const error = document.getElementById('error');
+      const result = document.getElementById('result');
+      const pickAgain = document.getElementById('pick-again');
+      const btn = document.getElementById('main-btn');
+
+      if (names.length === 0) {
+        error.textContent = 'Add at least one name to the list.';
+        return;
+      }
+
+      error.textContent = '';
+      spinning = true;
+      pickAgain.style.display = 'none';
+      btn.disabled = true;
+
+      const chosen = names[Math.floor(Math.random() * names.length)];
+
+      const totalDuration = 2000;
+      const ticks = [];
+      let elapsed = 0;
+      let interval = 60;
+
+      while (elapsed < totalDuration) {
+        ticks.push(elapsed);
+        elapsed += interval;
+        const progress = elapsed / totalDuration;
+        interval = 60 + Math.pow(progress, 3) * 440;
+      }
+
+      let i = 0;
+      function step() {
+        if (i < ticks.length) {
+          const pool = names.length > 1 ? names.filter(n => n !== chosen) : names;
+          result.textContent = pool[Math.floor(Math.random() * pool.length)];
+          result.style.color = '#b2d8d4';
+
+          const delay = i + 1 < ticks.length ? ticks[i + 1] - ticks[i] : 0;
+          i++;
+          setTimeout(step, delay);
+        } else {
+          result.textContent = chosen;
+          result.style.color = '#1a1a1a';
+          result.classList.add('land');
+          setTimeout(() => result.classList.remove('land'), 400);
+
+          pickAgain.style.display = 'inline-block';
+          spinning = false;
+          btn.disabled = false;
+        }
+      }
+
+      step();
+    }
+  </script>
+</body>
+</html>
